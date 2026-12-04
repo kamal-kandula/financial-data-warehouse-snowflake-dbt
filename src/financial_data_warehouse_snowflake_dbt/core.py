@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from datetime import datetime
 from collections import defaultdict
 from typing import Any
 
@@ -14,9 +15,15 @@ def validate_records(records: Any) -> list[str]:
         if not isinstance(row, dict):
             errors.append(f"record[{index}] must be an object")
             continue
-        for field in ("account_id", "posting_month"):
-            if not isinstance(row.get(field), str) or not row[field].strip():
-                errors.append(f"record[{index}].{field} must be non-empty text")
+        if not isinstance(row.get("account_id"), str) or not row["account_id"].strip():
+            errors.append(f"record[{index}].account_id must be non-empty text")
+        posting_month = row.get("posting_month")
+        try:
+            parsed_month = datetime.strptime(posting_month, "%Y-%m")
+            if parsed_month.strftime("%Y-%m") != posting_month:
+                raise ValueError
+        except (TypeError, ValueError):
+            errors.append(f"record[{index}].posting_month must be a valid YYYY-MM month")
         kind = str(row.get("entry_type", "debit")).lower()
         if kind not in {"debit", "credit"}:
             errors.append(f"record[{index}].entry_type must be debit or credit")
