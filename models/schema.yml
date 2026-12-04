@@ -1,0 +1,24 @@
+version: 2
+models:
+  - name: stg_ledger_entries
+    columns:
+      - name: account_id
+        tests: [not_null]
+      - name: posting_month
+        tests: [not_null]
+      - name: entry_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['debit', 'credit']
+      - name: amount
+        tests: [not_null]
+  - name: account_monthly_ledger
+    columns:
+      - name: account_id
+        tests: [not_null]
+      - name: posting_month
+        tests: [not_null]
+      - name: transaction_count
+        tests: [not_null]
