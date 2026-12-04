@@ -1,0 +1,10 @@
+[
+  {
+    "customer_id": "c-001",
+    "account_id": "a-001",
+    "transaction_id": "t-001",
+    "transaction_type": "debit",
+    "amount": 125.75,
+    "currency": "USD"
+  }
+]
