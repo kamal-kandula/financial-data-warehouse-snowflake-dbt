@@ -1,0 +1,8 @@
+version: 2
+sources:
+  - name: raw_finance
+    database: "{{ env_var('DBT_RAW_DATABASE', target.database) }}"
+    schema: "{{ env_var('DBT_RAW_SCHEMA', 'RAW') }}"
+    tables:
+      - name: ledger_entries
+        description: Raw debit and credit ledger entries landed by upstream ingestion.
