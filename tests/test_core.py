@@ -34,3 +34,9 @@ def test_missing_account_and_period_are_rejected():
 
 def test_empty_input():
     assert core.analyze([]) == []
+
+
+@pytest.mark.parametrize("posting_month", ["2026-00", "2026-13", "2026-1", "2026/01"])
+def test_invalid_posting_month_is_rejected(posting_month):
+    row = {"account_id": "cash", "posting_month": posting_month, "entry_type": "debit", "amount": 10}
+    assert any("valid YYYY-MM" in error for error in core.validate_records([row]))
