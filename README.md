@@ -1,49 +1,64 @@
-# Financial Data Warehouse & Analytics Platform
+# Financial Data Warehouse — Snowflake + dbt
 
-> Independent portfolio project · Financial Data Engineering
+A small, runnable finance analytics project with a Python ledger reconciliation baseline and an executable dbt transformation layer for Snowflake.
 
-A ledger aggregation that reports monthly debit, credit, and net movement by account.
+## Implemented
 
-## What is implemented
+- Validate ledger rows and aggregate debit, credit, net movement, and transaction counts by account and posting month in Python.
+- Stage raw ledger entries in dbt with type conversion and invalid-row filtering.
+- Build an account-month mart with debit, credit, net movement, and transaction counts.
+- Add dbt schema tests for required keys, valid entry types, and required amounts.
+- Provide an example Snowflake dbt profile using environment variables.
+- Run the Python domain and API tests without Snowflake credentials.
 
-`src/financial_data_warehouse_snowflake_dbt/core.py` contains the domain logic. The public functions are `validate_records` and `analyze`; their inputs are ordinary Python records so the logic can be tested without cloud credentials.
+The dbt project is a real transformation project, but it has not been run against a live Snowflake account in this environment. No warehouse deployment or production data is claimed.
 
-The Python core provides a deterministic reconciliation view. Snowflake schemas, dbt models, tests, and warehouse credentials are deployment-specific.
-
-## Technology
-
-Snowflake dbt SQL Python Airflow
-
-## Run locally
-
-Python 3.10 or newer is required. From this directory:
+## Python setup
 
 ```bash
 python -m venv .venv
-# macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-python -m pytest -q
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+python -m pip install -e ".[dev]"
+pytest -q
 ```
 
-If you want to run the HTTP service, start it with the module shown in `pyproject.toml` and the package API file. The interactive API schema is available at `/docs` when the service is running.
+## Run dbt against Snowflake
 
-## Repository layout
+Install the optional adapter:
 
-- `src/` — application and domain code
-- `tests/` — deterministic tests using local inputs
-- `data/` or `examples/` — small example inputs where included
-- `docs/` — design, operations, and security notes
-- `.github/workflows/` — automated checks
+```bash
+python -m pip install -e ".[warehouse]"
+```
 
-## Design notes
+Set `DBT_PROFILES_DIR` to the directory containing a copy of `profiles.yml.example` named `profiles.yml`. Configure these environment variables: `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_DATABASE`, and `SNOWFLAKE_WAREHOUSE`. Optional values are `SNOWFLAKE_ROLE`, `SNOWFLAKE_SCHEMA`, `DBT_RAW_DATABASE`, and `DBT_RAW_SCHEMA`.
 
-The domain logic is kept separate from cloud services and external providers. That makes the rules testable locally and leaves credentials, deployment topology, and managed-service choices in the infrastructure layer. Example records are synthetic. No production deployment, customer data, benchmark result, or cloud execution is claimed here.
+The raw source table is `RAW.LEDGER_ENTRIES` by default and must contain `ACCOUNT_ID`, `POSTING_MONTH` (YYYY-MM), `ENTRY_TYPE` (`debit` or `credit`), `AMOUNT`, `TRANSACTION_ID`, and `LOADED_AT`.
 
-## Next engineering steps
+```bash
+dbt debug --project-dir .
+dbt run --project-dir .
+dbt test --project-dir .
+```
 
-The next step is to connect the relevant managed service, add an integration test against that service, and record the runtime configuration used. Those steps should be completed before describing the project as deployed.
+## Models
+
+- `models/staging/stg_ledger_entries.sql`: type-safe staging and invalid-row filtering.
+- `models/marts/account_monthly_ledger.sql`: monthly account-level ledger mart.
+- `models/schema.yml`: dbt data-quality tests.
+- `models/sources.yml`: raw source declaration.
+
+## API
+
+```bash
+uvicorn financial_data_warehouse_snowflake_dbt.api:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for the Python ledger analysis API.
+
+## Scope and controls
+
+Amounts are assumed to be in a consistent source currency; this project does not perform FX conversion. Reconciliation to bank statements, chart-of-accounts governance, role-based access, PII controls, incremental strategies, and warehouse-specific performance tuning must be designed for the target organization.
 
 ## License
 
